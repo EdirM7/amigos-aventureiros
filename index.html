@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amigos Aventureiros - Gestão</title>
+    <!-- Bibliotecas para o PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        :root { --p: #f39c12; --s: #2c3e50; --g: #27ae60; }
+        body { font-family: sans-serif; margin: 0; background: #f4f7f6; }
+        .hidden { display: none !important; }
+        #login-screen { position: fixed; inset: 0; background: white; display: flex; align-items: center; justify-content: center; text-align: center; z-index: 1000; }
+        .box { width: 90%; max-width: 350px; padding: 20px; border: 1px solid #ddd; border-radius: 10px; }
+        .logo { width: 120px; border-radius: 50%; border: 3px solid var(--p); margin-bottom: 15px; }
+        input, select, button { width: 100%; padding: 12px; margin: 8px 0; border-radius: 5px; border: 1px solid #ddd; box-sizing: border-box; font-size: 16px; }
+        button { background: var(--g); color: white; font-weight: bold; cursor: pointer; border: none; }
+        .header { background: var(--s); color: white; padding: 15px; display: flex; justify-content: space-between; }
+        .card { background: white; margin: 15px; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body>
+
+    <!-- TELA DE LOGIN -->
+    <div id="login-screen">
+        <div class="box">
+            <img src="https://i.ibb.co/Xxd9n9m/Logo-Amigos-Aventureiros.jpg" class="logo">
+            <h2>Gestão Mara</h2>
+            <input type="text" id="user" placeholder="Usuário (mara)">
+            <input type="password" id="pass" placeholder="Senha (mara2025)">
+            <button onclick="logar()">Entrar</button>
+        </div>
+    </div>
+
+    <!-- CONTEÚDO DO APP -->
+    <div id="app" class="hidden">
+        <div class="header">
+            <span>Amigos Aventureiros</span>
+            <span style="color: #27ae60;">● Conectado ao Google Sheets</span>
+        </div>
+
+        <div class="card">
+            <h3>Cadastrar Passenger (45 Lugares)</h3>
+            
+            <label>Selecione a Viagem:</label>
+            <select id="p-ex">
+                <option value="Arraial do Cabo - 15/06">Arraial do Cabo - 15/06</option>
+                <option value="Búzios - 20/07">Búzios - 20/07</option>
+                <option value="Angra dos Reis - 10/08">Angra dos Reis - 10/08</option>
+            </select>
+
+            <input type="text" id="p-n" placeholder="Nome Completo">
+            <input type="text" id="p-c" placeholder="CPF">
+            
+            <label>Local de Embarque:</label>
+            <select id="p-em">
+                <option>Embarque 1: Posto Shell</option>
+                <option>Embarque 2: Rodoviária</option>
+                <option>Embarque 3: Shopping</option>
+            </select>
+
+            <button onclick="addPa()" id="btn-salvar">Salvar Passageiro</button>
+        </div>
+    </div>
+
+    <script>
+        // COLE O LINK DA SUA IMPLANTAÇÃO DO GOOGLE AQUI ENTRE AS ASPAS:
+        const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbycTMh98czC3AWSPKFnLr897v2PL6rIGB_zVdYjgAK3VYSHNI6k9w3r9qs_ILNnnSKXSg/exec";
+
+        // Array temporário local para gerar o PDF da sessão atual
+        let passageirosSessao = [];
+
+        function logar() {
+            if(document.getElementById('user').value.toLowerCase().trim() == 'mara' && document.getElementById('pass').value == 'mara2025') {
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('app').classList.remove('hidden');
+            } else {
+                alert("Usuário ou senha incorretos!");
+            }
+        }
+
+        async function addPa() {
+            const btn = document.getElementById('btn-salvar');
+            const viagem = document.getElementById('p-ex').value;
+            const nome = document.getElementById('p-n').value.trim();
+            const cpf = document.getElementById('p-c').value.trim();
+            const embarque = document.getElementById('p-em').value;
+
+            if(!nome || !cpf) {
+                alert("Por favor, preencha o Nome e o CPF!");
+                return;
+            }
+
+            btn.innerText = "Salvando na Planilha...";
+            btn.disabled = true;
+
+            const dadosObjeto = { viagem, nome, cpf, embarque };
+
+            try {
+                // Envia os dados para a planilha via API do Google
+                await fetch(WEB_APP_URL, {
+                    method: "POST",
+                    mode: "no-cors", // Evita problemas de segurança do navegador
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(dadosObjeto)
+                });
+
+                // Guarda na memória local caso queira gerar um PDF rápido
+                passageirosSessao.push(dadosObjeto);
+
+                alert("Passageiro salvo com sucesso no Google Sheets!");
+                
+                // Limpa os campos
+                document.getElementById('p-n').value = "";
+                document.getElementById('p-c').value = "";
+
+            } catch (error) {
+                alert("Erro ao salvar: " + error);
+            } finally {
+                btn.innerText = "Salvar Passageiro";
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
