@@ -3,124 +3,402 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Amigos Aventureiros - Gestão</title>
-    <!-- Bibliotecas para o PDF -->
+    <title>Amigos Aventureiros - Central de Gestão</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
     <style>
-        :root { --p: #f39c12; --s: #2c3e50; --g: #27ae60; }
-        body { font-family: sans-serif; margin: 0; background: #f4f7f6; }
+        :root { --p: #f39c12; --s: #2c3e50; --g: #27ae60; --r: #e74c3c; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background: #eef2f5; color: #333; }
         .hidden { display: none !important; }
-        #login-screen { position: fixed; inset: 0; background: white; display: flex; align-items: center; justify-content: center; text-align: center; z-index: 1000; }
-        .box { width: 90%; max-width: 350px; padding: 20px; border: 1px solid #ddd; border-radius: 10px; }
-        .logo { width: 120px; border-radius: 50%; border: 3px solid var(--p); margin-bottom: 15px; }
-        input, select, button { width: 100%; padding: 12px; margin: 8px 0; border-radius: 5px; border: 1px solid #ddd; box-sizing: border-box; font-size: 16px; }
-        button { background: var(--g); color: white; font-weight: bold; cursor: pointer; border: none; }
-        .header { background: var(--s); color: white; padding: 15px; display: flex; justify-content: space-between; }
-        .card { background: white; margin: 15px; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        
+        /* Login */
+        #login-screen { position: fixed; inset: 0; background: #2c3e50; display: flex; align-items: center; justify-content: center; z-index: 2000; }
+        .login-box { background: white; width: 90%; max-width: 360px; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.3); text-align: center; }
+        .logo { width: 100px; border-radius: 50%; border: 3px solid var(--p); margin-bottom: 15px; }
+
+        /* Layout */
+        .navbar { background: var(--s); color: white; padding: 15px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
+        .sync-badge { background: var(--g); padding: 5px 10px; border-radius: 20px; font-size: 12px; }
+        
+        /* Menu de Abas Nativas (Ótimo para Celular) */
+        .tab-menu { display: flex; background: white; border-bottom: 2px solid #ddd; overflow-x: auto; }
+        .tab-btn { flex: 1; padding: 15px; text-align: center; background: none; border: none; font-weight: bold; color: #7f8c8d; cursor: pointer; white-space: nowrap; }
+        .tab-btn.active { color: var(--p); border-bottom: 3px solid var(--p); background: #f9f9f9; }
+
+        /* Componentes */
+        .container { padding: 15px; max-width: 1200px; margin: 0 auto; }
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        h3 { margin-top: 0; color: var(--s); border-bottom: 2px solid #f1f1f1; padding-bottom: 8px; }
+        
+        input, select, button { width: 100%; padding: 12px; margin: 8px 0; border-radius: 6px; border: 1px solid #ccc; box-sizing: border-box; font-size: 15px; }
+        button { background: var(--g); color: white; font-weight: bold; border: none; cursor: pointer; transition: 0.2s; }
+        button:hover { opacity: 0.9; }
+        .btn-pdf { background: var(--s); margin: 5px 0; }
+        .btn-alert { background: var(--p); }
+
+        /* Grid de Assentos */
+        .bus-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; max-width: 320px; margin: 15px auto; background: #f5f5f5; padding: 15px; border-radius: 10px; }
+        .seat { padding: 10px; text-align: center; background: #ddd; border-radius: 5px; font-size: 12px; font-weight: bold; cursor: pointer; }
+        .seat.occupied { background: var(--r); color: white; cursor: not-allowed; }
+        .seat.guia { background: #9b59b6; color: white; cursor: not-allowed; }
+        .seat.selected { background: var(--g); color: white; }
+
+        /* Listas e Tabela */
+        .list-row { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px solid #eee; }
+        .badge-idoso { background: #3498db; color: white; padding: 2px 6px; border-radius: 4px; font-size: 11px; }
+        
+        /* Switch/Toggle para Check-in manual rápido */
+        .switch { position: relative; display: inline-block; width: 50px; height: 26px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; inset: 0; background-color: #ccc; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--g); }
+        input:checked + .slider:before { transform: translateX(24px); }
     </style>
 </head>
 <body>
 
-    <!-- TELA DE LOGIN -->
     <div id="login-screen">
-        <div class="box">
-            <img src="https://i.ibb.co/Xxd9n9m/Logo-Amigos-Aventureiros.jpg" class="logo">
-            <h2>Gestão Mara</h2>
+        <div class="login-box">
+            <img src="https://i.ibb.co/Xxd9n9m/Logo-Amigos-Aventureiros.jpg" class="logo" alt="Logo">
+            <h2>Amigos Aventureiros</h2>
+            <p style="color: #7f8c8d; margin-top:-10px;">Sistema de Gestão Integrado</p>
             <input type="text" id="user" placeholder="Usuário (mara)">
             <input type="password" id="pass" placeholder="Senha (mara2025)">
-            <button onclick="logar()">Entrar</button>
+            <button onclick="logar()">Acessar Painel</button>
         </div>
     </div>
 
-    <!-- CONTEÚDO DO APP -->
     <div id="app" class="hidden">
-        <div class="header">
-            <span>Amigos Aventureiros</span>
-            <span style="color: #27ae60;">● Conectado ao Google Sheets</span>
+        <div class="navbar">
+            <span>Amigos Aventureiros 🚌</span>
+            <span id="sync-status" class="sync-badge">Sincronizando...</span>
         </div>
 
-        <div class="card">
-            <h3>Cadastrar Passenger (45 Lugares)</h3>
-            
-            <label>Selecione a Viagem:</label>
-            <select id="p-ex">
-                <option value="Arraial do Cabo - 15/06">Arraial do Cabo - 15/06</option>
-                <option value="Búzios - 20/07">Búzios - 20/07</option>
-                <option value="Angra dos Reis - 10/08">Angra dos Reis - 10/08</option>
-            </select>
+        <div class="tab-menu">
+            <button class="tab-btn active" onclick="switchTab('tab-vendas')">Vendas / Assentos</button>
+            <button class="tab-btn" onclick="switchTab('tab-checkin')">Check-in Online</button>
+            <button class="tab-btn" onclick="switchTab('tab-financeiro')">Financeiro</button>
+            <button class="tab-btn" onclick="switchTab('tab-relatorios')">Relatórios PDF</button>
+        </div>
 
-            <input type="text" id="p-n" placeholder="Nome Completo">
-            <input type="text" id="p-c" placeholder="CPF">
+        <div class="container">
             
-            <label>Local de Embarque:</label>
-            <select id="p-em">
-                <option>Embarque 1: Posto Shell</option>
-                <option>Embarque 2: Rodoviária</option>
-                <option>Embarque 3: Shopping</option>
-            </select>
+            <div id="tab-vendas" class="tab-content">
+                <div class="card">
+                    <h3>Selecione a Viagem Ativa</h3>
+                    <select id="viagem-ativa" onchange="atualizarInterfacePorViagem()">
+                        <option value="">Carregando viagens da planilha...</option>
+                    </select>
+                    <h4 style="margin: 10px 0 0 0; color: #7f8c8d;" id="contador-vagas">Vagas Vendidas: 0 / 46</h4>
+                </div>
 
-            <button onclick="addPa()" id="btn-salvar">Salvar Passageiro</button>
+                <div class="card">
+                    <h3>Nova Inscrição de Passageiro</h3>
+                    <input type="text" id="p-nome" placeholder="Nome Completo">
+                    <input type="text" id="p-cpf" placeholder="CPF (Apenas números)">
+                    <label>Data de Nascimento:</label>
+                    <input type="date" id="p-nascimento">
+                    
+                    <label>Ponto de Embarque:</label>
+                    <select id="p-embarque">
+                        <option id="emb1">Embarque 1</option>
+                        <option id="emb2">Embarque 2</option>
+                        <option id="emb3">Embarque 3</option>
+                    </select>
+
+                    <label>Selecione um assento no mapa abaixo:</label>
+                    <input type="text" id="p-assento" readonly placeholder="Nenhum assento selecionado" style="background:#f5f5f5; font-weight:bold; text-align:center; color:var(--g)">
+
+                    <div class="bus-grid" id="mapa-onibus">
+                        </div>
+
+                    <button onclick="salvarPassageiroCompleto()" id="btn-salvar">Confirmar e Salvar Passageiro</button>
+                </div>
+            </div>
+
+            <div id="tab-checkin" class="tab-content hidden">
+                <div class="card">
+                    <h3>Lista de Embarque Real-Time</h3>
+                    <p style="color:#7f8c8d; font-size:13px;">A Mara pode marcar a presença direto no celular ao pé do ônibus. Sincroniza na hora.</p>
+                    <div id="lista-presenca-dinamica">
+                        </div>
+                </div>
+            </div>
+
+            <div id="tab-financeiro" class="tab-content hidden">
+                <div class="card">
+                    <h3>Fichas Financeiras da Viagem</h3>
+                    <div id="lista-financeira-dinamica">
+                        </div>
+                </div>
+            </div>
+
+            <div id="tab-relatorios" class="tab-content hidden">
+                <div class="card">
+                    <h3>Exportar Listas Oficiais</h3>
+                    <p>Gere os relatórios em formato PDF ideal para impressão ou envio direto ao motorista via WhatsApp.</p>
+                    <button class="btn-pdf" onclick="gerarPDF('geral')">📄 Baixar Manifesto Geral (Todos da Viagem)</button>
+                    <button class="btn-pdf" style="background:var(--g)" onclick="gerarPDF('pagos')">✅ Baixar Lista de Pagantes (Quitados)</button>
+                    <button class="btn-pdf" style="background:var(--r)" onclick="gerarPDF('pendentes')">⚠️ Baixar Lista de Devedores / Parcelas em Aberto</button>
+                </div>
+            </div>
+
         </div>
     </div>
 
     <script>
-        // COLE O LINK DA SUA IMPLANTAÇÃO DO GOOGLE AQUI ENTRE AS ASPAS:
+        // ==========================================
+        // CONFIGURAÇÃO: INSIRA SEU NOVO LINK DO PASSO 2 AQUI DENTRO:
         const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbycTMh98czC3AWSPKFnLr897v2PL6rIGB_zVdYjgAK3VYSHNI6k9w3r9qs_ILNnnSKXSg/exec";
+        // ==========================================
 
-        // Array temporário local para gerar o PDF da sessão atual
-        let passageirosSessao = [];
+        let BANCO_DADOS = { excursoes: [], passageiros: [], pagamentos: [] };
+        let assentoSelecionado Ativo = null;
 
         function logar() {
             if(document.getElementById('user').value.toLowerCase().trim() == 'mara' && document.getElementById('pass').value == 'mara2025') {
                 document.getElementById('login-screen').classList.add('hidden');
                 document.getElementById('app').classList.remove('hidden');
+                carregarDadosPlanilha();
             } else {
-                alert("Usuário ou senha incorretos!");
+                alert("Acesso negado!");
             }
         }
 
-        async function addPa() {
-            const btn = document.getElementById('btn-salvar');
-            const viagem = document.getElementById('p-ex').value;
-            const nome = document.getElementById('p-n').value.trim();
-            const cpf = document.getElementById('p-c').value.trim();
-            const embarque = document.getElementById('p-em').value;
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabId).classList.remove('hidden');
+            event.target.classList.add('active');
+        }
 
-            if(!nome || !cpf) {
-                alert("Por favor, preencha o Nome e o CPF!");
+        async function carregarDadosPlanilha() {
+            document.getElementById('sync-status').innerText = "Atualizando...";
+            document.getElementById('sync-status').style.background = "#f39c12";
+            try {
+                const response = await fetch(WEB_APP_URL);
+                BANCO_DADOS = await response.json();
+                
+                document.getElementById('sync-status').innerText = "Sincronizado: " + BANCO_DADOS.sincronizadoEm.split(" ")[1];
+                document.getElementById('sync-status').style.background = "var(--g)";
+                
+                popularSeletorViagens();
+                atualizarInterfacePorViagem();
+            } catch (error) {
+                document.getElementById('sync-status').innerText = "Erro ao conectar";
+                document.getElementById('sync-status').style.background = "var(--r)";
+            }
+        }
+
+        function popularSeletorViagens() {
+            const select = document.getElementById('viagem-ativa');
+            const valorAntigo = select.value;
+            select.innerHTML = "";
+            
+            if(BANCO_DADOS.excursoes.length === 0) {
+                // Caso a planilha esteja vazia, cria opções padrão para não travar o app da Mara
+                const padrao = ["Arraial do Cabo - 15/06", "Búzios - 20/07", "Angra dos Reis - 10/08"];
+                padrao.forEach(v => select.innerHTML += `<option value="${v}">${v}</option>`);
                 return;
             }
 
-            btn.innerText = "Salvando na Planilha...";
-            btn.disabled = true;
+            BANCO_DADOS.excursoes.forEach(ex => {
+                select.innerHTML += `<option value="${ex['Nome da Excursão']}">${ex['Nome da Excursão']}</option>`;
+            });
+            if(valorAntigo) select.value = valorAntigo;
+        }
 
-            const dadosObjeto = { viagem, nome, cpf, embarque };
+        function atualizarInterfacePorViagem() {
+            const viagem = document.getElementById('viagem-ativa').value;
+            
+            // Atualizar locais de embarque com base na excursão selecionada (se houver dados na planilha)
+            const dadosEx = BANCO_DADOS.excursoes.find(e => e['Nome da Excursão'] === viagem);
+            if(dadosEx) {
+                document.getElementById('emb1').text = dadosEx['Embarque 1'] || 'Embarque 1';
+                document.getElementById('emb2').text = dadosEx['Embarque 2'] || 'Embarque 2';
+                document.getElementById('emb3').text = dadosEx['Embarque 3'] || 'Embarque 3';
+            }
 
+            const passageirosDaViagem = BANCO_DADOS.passageiros.filter(p => p['Excursão'] === viagem);
+            document.getElementById('contador-vagas').innerText = `Vagas Vendidas: ${passageirosDaViagem.length} / 46`;
+            
+            gerarMapaOnibus(passageirosDaViagem);
+            gerarListaCheckin(passageirosDaViagem);
+            gerarPainelFinanceiro(viagem);
+        }
+
+        function gerarMapaOnibus(passageiros) {
+            const container = document.getElementById('mapa-onibus');
+            container.innerHTML = "";
+            assentoSelecionadoAtivo = null;
+            document.getElementById('p-assento').value = "";
+
+            for (let i = 1; i <= 47; i++) {
+                let div = document.createElement('div');
+                div.className = "seat";
+                div.innerText = i;
+
+                // Bloqueia Assento do Guia (Definido como 45 conforme regra)
+                if (i === 45) {
+                    div.className = "seat guia";
+                    div.innerText = "Guia";
+                } else {
+                    const ocupado = passageiros.find(p => parseInt(p['Assento']) === i);
+                    if (ocupado) {
+                        div.className = "seat occupied";
+                        div.title = ocupado['Nome'];
+                    } else {
+                        div.onclick = function() {
+                            document.querySelectorAll('.seat.selected').forEach(s => s.classList.remove('selected'));
+                            div.classList.add('selected');
+                            assentoSelecionadoAtivo = i;
+                            document.getElementById('p-assento').value = "Assento nº " + i;
+                        };
+                    }
+                }
+                container.appendChild(div);
+            }
+        }
+
+        function gerarListaCheckin(passageiros) {
+            const container = document.getElementById('lista-presenca-dinamica');
+            container.innerHTML = passageiros.length === 0 ? "<p>Nenhum passageiro inscrito nesta viagem.</p>" : "";
+
+            passageiros.forEach(p => {
+                const checked = p['Presença/Check-in'] === "EMBARCOU" ? "checked" : "";
+                container.innerHTML += `
+                    <div class="list-row">
+                        <div>
+                            <strong>Assento ${p['Assento']} - ${p['Nome']}</strong> <br>
+                            <small style="color:#7f8c8d">${p['Local Embarque']} ${p['Idoso (>60)'] === 'SIM' ? '<span class="badge-idoso">>60 Anos</span>' : ''}</small>
+                        </div>
+                        <div>
+                            <label class="switch">
+                                <input type="checkbox" ${checked} onchange="togglePresenca('${p['CPF']}', '${p['Excursão']}', this.checked)">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        async function togglePresenca(cpf, excursao, status) {
+            const statusTexto = status ? "EMBARCOU" : "FALTOU";
             try {
-                // Envia os dados para a planilha via API do Google
                 await fetch(WEB_APP_URL, {
                     method: "POST",
-                    mode: "no-cors", // Evita problemas de segurança do navegador
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(dadosObjeto)
+                    body: JSON.stringify({ action: "atualizarPresenca", cpf, excursao, statusPresenca: statusTexto })
                 });
+            } catch (e) { alert("Erro ao sincronizar check-in."); }
+        }
 
-                // Guarda na memória local caso queira gerar um PDF rápido
-                passageirosSessao.push(dadosObjeto);
+        function gerarPainelFinanceiro(viagem) {
+            const container = document.getElementById('lista-financeira-dinamica');
+            const lista = BANCO_DADOS.pagamentos.filter(p => p['Excursão'] === viagem);
+            container.innerHTML = lista.length === 0 ? "<p>Nenhum registro financeiro nesta viagem.</p>" : "";
 
-                alert("Passageiro salvo com sucesso no Google Sheets!");
-                
-                // Limpa os campos
-                document.getElementById('p-n').value = "";
-                document.getElementById('p-c').value = "";
+            lista.forEach(f => {
+                container.innerHTML += `
+                    <div class="list-row" style="flex-direction: column; align-items: flex-start; background:#fdfdfd; margin-bottom:10px; border:1px solid #eee; border-radius:6px; padding:10px;">
+                        <div style="width:100%; display:flex; justify-content:space-between;">
+                            <strong>${f['Nome']}</strong>
+                            <span style="color:${f['Status (Pago/Pendente)'] === 'PAGO' ? 'var(--g)' : 'var(--r)'}; font-weight:bold;">${f['Status (Pago/Pendente)']}</span>
+                        </div>
+                        <div style="font-size:12px; margin-top:5px; color:#555; width:100%;">
+                            P1: R$${f['Parc 1'] || 0} | P2: R$${f['Parc 2'] || 0} | P3: R$${f['Parc 3'] || 0} | P4: R$${f['Parc 4'] || 0}
+                        </div>
+                    </div>
+                `;
+            });
+        }
 
-            } catch (error) {
-                alert("Erro ao salvar: " + error);
+        async function salvarPassageiroCompleto() {
+            const nome = document.getElementById('p-nome').value.trim();
+            const cpf = document.getElementById('p-cpf').value.trim();
+            const dataNascimento = document.getElementById('p-nascimento').value;
+            const localEmbarque = document.getElementById('p-embarque').value;
+            const excursao = document.getElementById('viagem-ativa').value;
+
+            if(!nome || !cpf || !dataNascimento || !assentoSelecionadoAtivo) {
+                alert("Preencha todos os campos e selecione um assento!");
+                return;
+            }
+
+            const btn = document.getElementById('btn-salvar');
+            btn.innerText = "Enviando dados estruturados...";
+            btn.disabled = true;
+
+            const payload = {
+                action: "cadastrarPassageiro",
+                excursao, nome, cpf, dataNascimento, localEmbarque,
+                assento: assentoSelecionadoAtivo,
+                formaPagamento: "Parcelado", // Padrão dinâmico
+                parc1: 0, parc2: 0, parc3: 0, parc4: 0,
+                statusPagamento: "PENDENTE",
+                emailNotificacao: "" // Pode ser expandido futuramente
+            };
+
+            try {
+                await fetch(WEB_APP_URL, { method: "POST", mode: "no-cors", body: JSON.stringify(payload) });
+                alert("Inscrição efetuada com sucesso! Dados sincronizados no Google Sheets.");
+                // Limpar campos
+                document.getElementById('p-nome').value = "";
+                document.getElementById('p-cpf').value = "";
+                document.getElementById('p-nascimento').value = "";
+                carregarDadosPlanilha();
+            } catch (e) {
+                alert("Erro de rede: " + e);
             } finally {
-                btn.innerText = "Salvar Passageiro";
+                btn.innerText = "Confirmar e Salvar Passageiro";
                 btn.disabled = false;
             }
+        }
+
+        function gerarPDF(tipo) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            const viagem = document.getElementById('viagem-ativa').value;
+            let passageiros = BANCO_DADOS.passageiros.filter(p => p['Excursão'] === viagem);
+
+            let tituloRelatorio = "MANIFESTO GERAL DE PASSAGEIROS";
+            
+            if (tipo === 'pagos') {
+                tituloRelatorio = "RELATÓRIO - PASSAGEIROS QUITADOS";
+                // Cruza com a tabela financeira
+                passageiros = passageiros.filter(p => {
+                    const fin = BANCO_DADOS.pagamentos.find(f => f['CPF_Passageiro'] === p['CPF'] && f['Excursão'] === viagem);
+                    return fin && fin['Status (Pago/Pendente)'] === 'PAGO';
+                });
+            } else if (tipo === 'pendentes') {
+                tituloRelatorio = "RELATÓRIO - CONTROLE DE DEVEDORES";
+                passageiros = passageiros.filter(p => {
+                    const fin = BANCO_DADOS.pagamentos.find(f => f['CPF_Passageiro'] === p['CPF'] && f['Excursão'] === viagem);
+                    return fin && fin['Status (Pago/Pendente)'] !== 'PAGO';
+                });
+            }
+
+            doc.setFont("Helvetica", "bold");
+            doc.text("AMIGOS AVENTUREIROS", 14, 15);
+            doc.setFontSize(11);
+            doc.setFont("Helvetica", "normal");
+            doc.text(`Viagem: ${viagem}`, 14, 22);
+            doc.text(`Tipo: ${tituloRelatorio}`, 14, 28);
+            
+            const tableRows = [];
+            passageiros.sort((a,b) => a['Assento'] - b['Assento']).forEach(p => {
+                tableRows.push([p['Assento'], p['Nome'], p['CPF'], p['Local Embarque'], p['Idoso (>60)']]);
+            });
+
+            doc.autoTable({
+                startY: 34,
+                head: [['Assento', 'Nome do Passageiro', 'CPF', 'Local Embarque', 'Idoso (>60)']],
+                body: tableRows,
+                headStyles: { fillColor: [44, 62, 80] }
+            });
+
+            doc.save(`Amigos_Aventureiros_${tipo}.pdf`);
         }
     </script>
 </body>
